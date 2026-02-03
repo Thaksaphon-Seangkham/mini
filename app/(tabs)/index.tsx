@@ -1,98 +1,120 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {  View,  Text, FlatList, TouchableOpacity, StyleSheet,} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Home() {
+  const [videos, setVideos] = useState<any[]>([]);
+  const router = useRouter();
 
-export default function HomeScreen() {
+  // โหลดข้อมูลจาก AsyncStorage
+  const loadData = async () => {
+    const data = await AsyncStorage.getItem('youtube');
+    if (data) {
+      setVideos(JSON.parse(data));
+    } else {
+      setVideos([]);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // แสดงวิดีโอแต่ละรายการ
+  const renderItem = ({ item }: any) => (
+    <TouchableOpacity
+      onPress={() =>
+        router.push({
+          pathname: '/detail',
+          params: {
+            id: item.id,
+            title: item.title,
+            url: item.url,
+          },
+        })
+      }
+    >
+      {/* Thumbnail (Mock) */}
+      <View style={styles.thumbnail} />
+
+      {/* ข้อมูลวิดีโอ */}
+      <View style={styles.infoRow}>
+        <Ionicons name="person-circle" size={40} color="gray" />
+        <View style={{ marginLeft: 10, flex: 1 }}>
+          <Text style={styles.title}>{item.title}</Text>
+          <Text style={styles.sub}>ช่องตัวอย่าง • 100K views</Text>
+        </View>
+        <Ionicons name="ellipsis-vertical" size={18} />
+      </View>
+    </TouchableOpacity>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      {/* 🔴 Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Ionicons name="logo-youtube" size={26} color="red" />
+          <Text style={styles.headerText}>YouTube</Text>
+        </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View style={styles.headerRight}>
+          <Ionicons name="tv-outline" size={22} />
+          <Ionicons name="notifications-outline" size={22} />
+          <Ionicons name="search-outline" size={22} />
+        </View>
+      </View>
+
+      {/* 📺 Video Feed */}
+      <FlatList
+        data={videos}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  header: {
+    height: 50,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  headerText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginLeft: 6,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  headerRight: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  thumbnail: {
+    height: 200,
+    backgroundColor: '#d9d9d9',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    padding: 10,
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  sub: {
+    fontSize: 12,
+    color: 'gray',
+    marginTop: 2,
   },
 });
